@@ -94,6 +94,7 @@ label.l{display:block;font-size:12.5px;color:var(--mute);margin:10px 0 4px}
   <nav id="nav">
     <button data-v="today" class="on">Today</button>
     <button data-v="progress">My Progress</button>
+    <button data-v="capstone">Capstone</button>
     <button data-v="overview">Overview</button>
     <button data-v="placement">Placement mentees</button>
     <button data-v="fresher">Fresher mentees</button>
@@ -193,7 +194,7 @@ function go(v, filter) {
 }
 function render() {
   $('#syncPill').textContent = db.lastSync ? 'Last synced ' + fmtDate(db.lastSync) : 'Never synced';
-  ({ today: renderToday, overview: renderOverview, placement: () => renderList('placement'), fresher: () => renderList('fresher'), message: renderMessage, settings: renderSettings, progress: renderProfile })[view]();
+  ({ today: renderToday, overview: renderOverview, placement: () => renderList('placement'), fresher: () => renderList('fresher'), message: renderMessage, settings: renderSettings, progress: renderProfile, capstone: renderCapstone })[view]();
 }
 
 // ---------------- Today: daily to-dos from the scheduled scans ----------------
@@ -289,6 +290,9 @@ window.MH = {
   state() { return { todos: db.todos, reports: db.reports.slice(-4), students: Object.values(db.students).map(s => ({ reg: s.reg, name: s.name, group: group(s), phone: s.phone, att: att(s), fee: s.feeBalance, placed: isPlaced(s), meeting: s.meetingStatus })) }; },
   setProfile(obj) { const keep = profileData().dsa; db.profile = Object.assign({}, db.profile, obj, { dsa: Object.assign({}, keep, obj.dsa || {}), updatedAt: Date.now() }); save(); render(); return true; },
   getProfile() { return profileData(); },
+  setCapstone(obj) { const C = capData(); db.capstone = Object.assign({}, C, obj, { marks: Object.assign({}, C.marks, obj.marks || {}), updatedAt: Date.now() }); save(); render(); return db.capstone.groups.length; },
+  getCapstone() { return capData(); },
+  markCapstoneUploaded(regs) { const C = capData(); regs.forEach(r => { if (C.marks[r]) C.marks[r].uploaded = true; }); save(); render(); return regs.length; },
   setAssigned(text) { const list = parseAssigned(text); db.settings.assigned = { list, at: Date.now(), source: 'Placement Master 3D08' }; applyAssigned(); save(); render(); return list.length; }
 };
 
@@ -419,6 +423,91 @@ function renderProfile() {
   </div>
   <p style="color:var(--mute);font-size:12px;margin-top:14px">Feedback, appraisal, attendance, timetable, training and research are refreshed from UMS by the Monday morning scan. Placement, mentee and work-item numbers update live whenever the Mentee Hub data changes. Private: stored only in this browser.</p>`;
   document.querySelectorAll('[data-dsa]').forEach(cb => cb.onchange = () => { profileData().dsa[cb.dataset.dsa] = cb.checked; save(); renderProfile(); });
+}
+
+// ---------------- Capstone: CSE339 groups, report status, ETP viva marks ----------------
+// Group/student data comes from UMS (MH.setCapstone). Marks you enter here stay in this browser until Claude
+// (on your OK) types them into UMS → LMS → Project → End Term Panel Evaluation.
+const ETP_PARAMS = [
+  ['Literature review', 'The research gap is well defined and discussed', 5],
+  ['Response to questions', 'Aware of recent developments and trends in the proposed area', 5],
+  ['Response to questions', 'Confident; answered queries with proper justification', 5],
+  ['Response to questions', 'Foresaw procedural, resource and statutory challenges', 5],
+  ['Response to questions', 'Open to observations and suggestions during presentation', 5],
+  ['Literature review', 'Literature in support of and in contrast to the work included', 4],
+  ['Written report', 'Report well organised and free from grammatical errors', 4],
+  ['Written report', 'Introductory pages and annexures (tables, figures, abstract, index) included', 4],
+  ['Written report', 'Figures, tables, charts placed at relevant places and discussed', 4],
+  ['Literature review', 'Survey relevant, adequate, quality references', 3],
+  ['Literature review', 'Literature review updated till date', 3],
+  ['Written report', 'Chapter categorisation relevant and logical', 3]
+];
+const ETP_RATINGS = ['NA', 'Outstanding', 'Excellent', 'Very Good', 'Good', 'Above Average', 'Average', 'Marginal', 'Re-Appear'];
+function capData() { db.capstone = db.capstone || { groups: [], marks: {} }; db.capstone.marks = db.capstone.marks || {}; return db.capstone; }
+function capTotal(m) { return m && m.p ? m.p.reduce((a, v) => a + (Number(v) || 0), 0) : 0; }
+function capFilled(m) { return m && m.att === 'Absent' || (m && m.p && m.p.every(v => v !== '' && v != null) && m.att === 'Present'); }
+function suggestRating(total) { const p = total / 50 * 100; return p >= 90 ? 'Outstanding' : p >= 80 ? 'Excellent' : p >= 70 ? 'Very Good' : p >= 60 ? 'Good' : p >= 50 ? 'Above Average' : p >= 40 ? 'Average' : p >= 30 ? 'Marginal' : 'Re-Appear'; }
+let capOpen = null;
+function renderCapstone() {
+  const C = capData();
+  if (!C.groups.length) { $('#main').innerHTML = `<div class="card" style="max-width:720px;margin:30px auto;padding:28px"><h2 style="margin-top:0">Capstone</h2><p style="color:var(--mute)">Abhi data load nahi hua. Claude se kahiye "capstone data load karo".</p></div>`; return; }
+  const all = C.groups.flatMap(g => g.students.map(s => Object.assign({ group: g.code }, s)));
+  const etp = all.filter(s => s.etp);
+  const done = etp.filter(s => capFilled(C.marks[s.reg]));
+  const uploaded = etp.filter(s => C.marks[s.reg] && C.marks[s.reg].uploaded);
+  const reportsPending = all.filter(s => !/submitted|recommended/i.test(s.report || '')).length;
+  const tile = (n, l, cls, sub) => `<div class="card stat ${cls || ''}" style="cursor:default"><div class="n">${n}</div><div class="l">${l}</div>${sub ? `<div style="font-size:12px;color:var(--mute);margin-top:4px">${sub}</div>` : ''}</div>`;
+  $('#main').innerHTML = `
+  <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap"><h2 style="font-size:20px;margin:0">Capstone Project-I (CSE339)</h2>
+    <span style="color:var(--mute)">${esc(C.info || '')}</span></div>
+  <div class="grid stats" style="margin-top:14px">
+    ${tile(C.groups.length, 'Groups')}
+    ${tile(etp.length, 'Students in ETP list', '', all.length - etp.length ? (all.length - etp.length) + ' not in ETP list' : '')}
+    ${tile(done.length + ' / ' + etp.length, 'Viva marks filled here', done.length === etp.length ? 'ok' : 'warn')}
+    ${tile(uploaded.length + ' / ' + etp.length, 'Uploaded in UMS', uploaded.length === etp.length ? 'ok' : 'bad', C.deadline ? 'deadline ' + esc(C.deadline) : '')}
+    ${tile(reportsPending, 'Reports not submitted', reportsPending ? 'bad' : 'ok', 'Viva se pehle report + recommendation zaroori')}
+  </div>
+  ${C.notes && C.notes.length ? `<div class="note" style="margin-top:14px">${C.notes.map(n => '• ' + esc(n)).join('<br>')}</div>` : ''}
+  ${C.groups.map(g => `
+    <h2>${esc(g.code)} — ${esc(g.topic || '')}</h2>
+    <div class="tablewrap"><table><thead><tr><th>Reg. No.</th><th>Name</th><th>Report</th><th>ETP</th><th>Attendance</th><th class="num">Marks /50</th><th>Rating</th><th></th></tr></thead><tbody>
+      ${g.students.map(s => { const m = C.marks[s.reg] || {}; const t = capTotal(m); return `<tr data-cap="${esc(s.reg)}">
+        <td>${esc(s.reg)}</td><td><b>${esc(s.name)}</b>${s.mentee ? ' <span class="tag mute">my mentee</span>' : ''}</td>
+        <td>${/submitted|recommended/i.test(s.report || '') ? `<span class="tag ok">${esc(s.report)}</span>` : `<span class="tag bad">${esc(s.report || 'Pending')}</span>`}</td>
+        <td>${s.etp ? (m.uploaded ? '<span class="tag ok">Uploaded</span>' : '<span class="tag warn">Marks pending</span>') : '<span class="tag mute">Not in list</span>'}</td>
+        <td>${esc(m.att || '—')}</td><td class="num">${m.p ? t : '—'}</td><td>${esc(m.rating || '—')}</td>
+        <td>${s.etp ? `<button class="btn small" data-capopen="${esc(s.reg)}">${capFilled(m) ? 'Edit' : 'Enter marks'}</button>` : ''}</td></tr>`; }).join('')}
+    </tbody></table></div>`).join('')}
+  <div id="capPanel"></div>
+  <p style="color:var(--mute);font-size:12px;margin-top:14px">ETP rubric (UMS): 12 parameters, total 50 — Literature review 20, Response to questions 20, Written report 15 (5+5+5+5+5+4+4+4+4+3+3+3). Marks here are saved only in this browser. When all are filled, tell Claude "capstone marks UMS mein daal do" — it will show you the list and enter them only after your OK.</p>`;
+  document.querySelectorAll('[data-capopen]').forEach(b => b.onclick = e => { e.stopPropagation(); capOpen = b.dataset.capopen; renderCapPanel(); });
+  if (capOpen) renderCapPanel();
+}
+function renderCapPanel() {
+  const C = capData(); const s = C.groups.flatMap(g => g.students.map(x => Object.assign({ group: g.code, topic: g.topic }, x))).find(x => x.reg === capOpen); if (!s) return;
+  const m = C.marks[s.reg] || { att: '', p: ETP_PARAMS.map(() => ''), rating: '' };
+  $('#capPanel').innerHTML = `<div class="card" style="margin-top:16px;border:2px solid var(--accent)">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><b style="font-size:16px">${esc(s.name)}</b> · ${esc(s.reg)} · ${esc(s.group)}<div style="color:var(--mute);font-size:12.5px">${esc(s.topic || '')}</div></div>
+      <div style="display:flex;gap:8px;align-items:center">Attendance <select id="capAtt"><option value="">Select</option><option ${m.att === 'Present' ? 'selected' : ''}>Present</option><option ${m.att === 'Absent' ? 'selected' : ''}>Absent</option></select><button class="btn small" id="capClose">✕</button></div></div>
+    <div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>#</th><th>Parameter</th><th class="num">Max</th><th class="num">Marks</th></tr></thead><tbody>
+      ${ETP_PARAMS.map((p, i) => `<tr style="cursor:default"><td>${i + 1}</td><td><b>${esc(p[0])}</b> — ${esc(p[1])}</td><td class="num">${p[2]}</td><td class="num"><input type="number" min="0" max="${p[2]}" step="0.5" data-capp="${i}" value="${esc(m.p[i] ?? '')}" style="width:70px;padding:4px;border:1px solid var(--line);border-radius:6px"></td></tr>`).join('')}
+      <tr style="cursor:default;font-weight:700"><td></td><td>Total</td><td class="num">50</td><td class="num" id="capTot">${capTotal(m)}</td></tr></tbody></table></div>
+    <div class="toolbar" style="margin-top:10px">Overall rating <select id="capRating">${ETP_RATINGS.map(r => `<option ${m.rating === r ? 'selected' : ''}>${r}</option>`).join('')}</select>
+      <button class="btn small" id="capQuick">Fill all with % …</button><button class="btn primary" id="capSave">Save &amp; next</button><span id="capMsg" style="color:var(--mute);font-size:12.5px"></span></div></div>`;
+  const read = () => { const p = [...document.querySelectorAll('[data-capp]')].map((el, i) => el.value === '' ? '' : Math.min(ETP_PARAMS[i][2], Math.max(0, Number(el.value)))); return p; };
+  document.querySelectorAll('[data-capp]').forEach(el => el.oninput = () => { const t = read().reduce((a, v) => a + (Number(v) || 0), 0); $('#capTot').textContent = t; if (!m.ratingTouched) $('#capRating').value = suggestRating(t); });
+  $('#capRating').onchange = () => { m.ratingTouched = true; };
+  $('#capQuick').onclick = () => { const pc = prompt('Har parameter ka kitna % dena hai? (e.g. 80)', '80'); if (pc == null) return; document.querySelectorAll('[data-capp]').forEach((el, i) => { el.value = Math.round(ETP_PARAMS[i][2] * Number(pc) / 100 * 2) / 2; }); document.querySelector('[data-capp]').oninput(); };
+  $('#capClose').onclick = () => { capOpen = null; $('#capPanel').innerHTML = ''; };
+  $('#capSave').onclick = () => {
+    const att = $('#capAtt').value; if (!att) { $('#capMsg').textContent = 'Attendance chuniye.'; return; }
+    const p = att === 'Absent' ? ETP_PARAMS.map(() => 0) : read();
+    if (att === 'Present' && p.some(v => v === '')) { $('#capMsg').textContent = 'Saare 12 parameters bhariye.'; return; }
+    C.marks[s.reg] = { att, p, rating: att === 'Absent' ? 'NA' : $('#capRating').value, at: Date.now(), uploaded: (C.marks[s.reg] || {}).uploaded || false };
+    save();
+    const order = C.groups.flatMap(g => g.students).filter(x => x.etp).map(x => x.reg); const nx = order.slice(order.indexOf(s.reg) + 1).find(r => !capFilled(C.marks[r]));
+    capOpen = nx || null; renderCapstone(); if (capOpen) document.getElementById('capPanel').scrollIntoView({ behavior: 'smooth' });
+  };
 }
 
 function renderOverview() {
