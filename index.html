@@ -77,6 +77,13 @@ label.l{display:block;font-size:12.5px;color:var(--mute);margin:10px 0 4px}
 .todo .tt{font-weight:600}
 .todo .meta{font-size:12px;color:var(--mute);margin-top:2px}
 .prio-high{border-left:4px solid var(--bad)} .prio-med{border-left:4px solid var(--warn)} .prio-low{border-left:4px solid #cfcabe}
+.bucket{border-radius:var(--r);padding:4px 12px;margin-bottom:6px;border:1px solid var(--line)}
+.bucket h3{margin:10px 0 4px;font-size:14px}
+.b-red{background:#fff0f0;border-color:#f3c4c4}.b-red h3{color:var(--bad)}
+.b-yellow{background:#fff8e1;border-color:#f2dfa7}.b-yellow h3{color:var(--warn)}
+.b-grey{background:#f4f3ef;border-color:#e2dfd7}.b-grey h3{color:var(--mute)}
+.b-green{background:#ebfbee;border-color:#b9e8c2}.b-green h3{color:var(--ok)}
+.duepill{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;margin-left:6px;background:#fff;border:1px solid var(--line)}
 .report{background:var(--bad-soft);border:1px solid #f3c4c4;border-radius:var(--r);padding:14px 16px}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:10px;display:none;z-index:50}
 </style>
@@ -197,14 +204,34 @@ const SRC_ICON = { Email: '✉', UMS: '🏫', DPR: '📝', OBP: '📊', Exam: '�
 function todoRow(t) {
   return `<div class="todo prio-${t.priority || 'med'} ${t.status === 'done' ? 'done' : ''}" style="padding-left:10px">
     <input type="checkbox" data-todo="${esc(t.id)}" ${t.status === 'done' ? 'checked' : ''}>
-    <div><div class="tt">${SRC_ICON[t.source] || '•'} ${esc(t.title)}</div>
+    <div><div class="tt">${SRC_ICON[t.source] || '•'} ${esc(t.title)}${t.status === 'done' ? '' : dueLabel(t)}</div>
       <div class="meta">${esc(t.source || '')}${t.due ? ' · due ' + esc(t.due) : ''}${t.carried ? ' · <b style="color:var(--bad)">pending since ' + esc(t.carried) + '</b>' : ''}${t.detail ? ' · ' + esc(t.detail) : ''}</div></div>
     <div style="display:flex;gap:6px">${t.link ? `<a class="btn small" href="${esc(t.link)}" target="_blank" rel="noopener">Open ↗</a>` : ''}</div>
   </div>`;
 }
+const MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+function dueDate(t) {
+  if (!t.due) return null;
+  const iso = /^\d{4}-\d{2}-\d{2}$/.test(t.due) ? new Date(t.due + 'T00:00') : null; if (iso) return iso;
+  const m = String(t.due).match(/(\d{1,2})\s*([A-Za-z]{3})(?:[a-z]*)?\s*(\d{4})?/); if (!m) return null;
+  const mo = MONTHS[m[2].toLowerCase()]; if (mo == null) return null;
+  const now = new Date(); let y = m[3] ? +m[3] : now.getFullYear();
+  let d = new Date(y, mo, +m[1]);
+  if (!m[3] && d - now > 200 * 864e5) d = new Date(y - 1, mo, +m[1]);   // e.g. "28 Dec" seen in January
+  if (!m[3] && now - d > 160 * 864e5) d = new Date(y + 1, mo, +m[1]);   // e.g. "06 Jan" seen in December
+  return d;
+}
+function daysLeft(t) { const d = dueDate(t); if (!d) return null; const today = new Date(); today.setHours(0, 0, 0, 0); return Math.round((d - today) / 864e5); }
+function bucketOf(t) {
+  const n = daysLeft(t);
+  if (n == null) return t.priority === 'high' ? 'red' : t.priority === 'low' ? 'grey' : 'yellow';
+  return n <= 2 ? 'red' : n <= 5 ? 'yellow' : 'grey';
+}
+function dueLabel(t) { const n = daysLeft(t); if (n == null) return ''; return n < 0 ? `<span class="duepill" style="color:var(--bad)">${-n} din overdue</span>` : n === 0 ? '<span class="duepill" style="color:var(--bad)">aaj</span>' : n === 1 ? '<span class="duepill" style="color:var(--bad)">kal</span>' : `<span class="duepill">${n} din baaki</span>`; }
+const CLAUDE_FETCH_URL = 'https://claude.ai/code/session_01H4Ezy1KarRh2RhVRvDaH9S';
 function renderToday() {
   db.todos = db.todos || []; db.reports = db.reports || [];
-  const open = db.todos.filter(t => t.status !== 'done' && t.kind !== 'auto' && t.kind !== 'approve').sort((a, b) => (PRIO[a.priority] ?? 1) - (PRIO[b.priority] ?? 1));
+  const open = db.todos.filter(t => t.status !== 'done' && t.kind !== 'auto' && t.kind !== 'approve').sort((a, b) => (daysLeft(a) ?? 99) - (daysLeft(b) ?? 99) || (PRIO[a.priority] ?? 1) - (PRIO[b.priority] ?? 1));
   const doneToday = db.todos.filter(t => t.status === 'done' && t.kind !== 'auto' && t.kind !== 'approve');
   const auto = db.todos.filter(t => t.kind === 'auto');
   const approve = db.todos.filter(t => t.kind === 'approve' && t.status !== 'done');
@@ -214,6 +241,7 @@ function renderToday() {
   $('#main').innerHTML = `
     <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap">
       <h2 style="font-size:20px;margin:0">Today's work</h2>
+      <button class="btn primary small" id="fetchTodos">⟳ Fetch to-do (Gmail · WhatsApp K3D08 · UMS · Sheets)</button>
       <span style="color:var(--mute)">${lastScan ? 'Last scan ' + fmtDate(lastScan.at) + ' · ' + esc(lastScan.summary || '') : 'No scan yet — the 9:05 AM scan fills this list (Mon–Sat).'}</span>
     </div>
     ${lastEod && lastEod.pending && lastEod.pending.length ? `<div class="report" style="margin-top:14px"><b>⚠ Pending from ${esc(lastEod.date)} (end-of-day report)</b>
@@ -226,15 +254,23 @@ function renderToday() {
       <div class="card stat ${approve.length ? 'warn' : 'ok'}"><div class="n">${approve.length}</div><div class="l">Messages waiting for you</div></div>
     </div>
     <h2>To do (${open.length})</h2>
-    <div class="card" style="padding:4px 12px">${open.length ? open.map(todoRow).join('') : '<div class="empty">Nothing open. 🎉</div>'}</div>
+    ${open.length ? [['red', '🔴 Urgent — overdue / 2 din ke andar'], ['yellow', '🟡 Medium — 3 se 5 din'], ['grey', '⚪ Later — 5 din se zyada']].map(([b, label]) => { const L = open.filter(t => bucketOf(t) === b); return L.length ? `<div class="bucket b-${b}"><h3>${label} (${L.length})</h3>${L.map(todoRow).join('')}</div>` : ''; }).join('') : '<div class="card empty">Nothing open. 🎉</div>'}
     ${approve.length ? `<h2>💬 Messages ready — needs your OK to send</h2><div class="card" style="padding:4px 12px">${approve.map(t => `<div class="todo prio-med" style="padding-left:10px"><input type="checkbox" data-todo="${esc(t.id)}"><div><div class="tt">${esc(t.title)}</div><div class="meta">${esc(t.detail || '')}</div></div><div style="display:flex;gap:6px">${t.link ? `<a class="btn small primary" href="${esc(t.link)}" target="wa" rel="noopener">Review &amp; send ↗</a>` : ''}${t.recipients ? `<button class="btn small" data-q="${esc(t.id)}">Queue in Send messages</button>` : ''}</div></div>`).join('')}</div>` : ''}
     ${auto.length ? `<h2>✅ Done automatically today</h2><div class="card" style="padding:4px 12px">${auto.map(t => `<div class="todo done" style="padding-left:10px"><span>✓</span><div><div class="tt" style="text-decoration:none;color:var(--ink)">${esc(t.title)}</div><div class="meta">${esc(t.detail || '')}</div></div><div>${t.link ? `<a class="btn small" href="${esc(t.link)}" target="_blank" rel="noopener">View ↗</a>` : ''}</div></div>`).join('')}</div>` : ''}
-    ${doneToday.length ? `<h2>Completed (${doneToday.length})</h2><div class="card" style="padding:4px 12px">${doneToday.map(todoRow).join('')}</div>` : ''}
+    ${doneToday.length ? `<div class="bucket b-green" style="margin-top:14px"><h3>✅ Done (${doneToday.length})</h3>${doneToday.map(todoRow).join('')}</div>` : ''}
     <h2>Add your own task</h2>
-    <div class="toolbar"><input type="search" id="newTodo" placeholder="e.g. Upload ETP marks for K4RGC0405" style="min-width:360px"><select id="newPrio"><option value="high">High</option><option value="med" selected>Medium</option><option value="low">Low</option></select><button class="btn" id="addTodo">Add</button></div>`;
+    <div class="toolbar"><input type="search" id="newTodo" placeholder="e.g. Upload ETP marks for K4RGC0405" style="min-width:360px"><input type="date" id="newDue" title="Due date"><select id="newPrio"><option value="high">High</option><option value="med" selected>Medium</option><option value="low">Low</option></select><button class="btn" id="addTodo">Add</button></div>`;
   document.querySelectorAll('[data-todo]').forEach(cb => cb.onchange = () => { const t = db.todos.find(x => x.id === cb.dataset.todo); if (t) { t.status = cb.checked ? 'done' : 'open'; t.doneAt = cb.checked ? Date.now() : null; save(); renderToday(); } });
   document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { const t = db.todos.find(x => x.id === b.dataset.q); selected.clear(); (t.recipients || []).forEach(r => db.students[r] && selected.add(r)); if (t.message) { msg.tpl = 'auto_' + t.id; if (!db.templates.find(x => x.id === msg.tpl)) db.templates.push({ id: msg.tpl, name: t.title.slice(0, 40), text: t.message }); } go('message'); });
-  $('#addTodo').onclick = () => { const v = $('#newTodo').value.trim(); if (!v) return; db.todos.push({ id: 'u' + Date.now(), title: v, priority: $('#newPrio').value, source: 'Other', status: 'open', createdAt: Date.now(), manual: true }); save(); renderToday(); };
+  $('#addTodo').onclick = () => { const v = $('#newTodo').value.trim(); if (!v) return; db.todos.push({ id: 'u' + Date.now(), title: v, priority: $('#newPrio').value, due: $('#newDue').value || undefined, source: 'Other', status: 'open', createdAt: Date.now(), manual: true }); save(); renderToday(); };
+  $('#fetchTodos').onclick = () => {
+    db.fetchRequests = (db.fetchRequests || []).concat(Date.now()).slice(-20); save();
+    $('#modalBox').innerHTML = `<div style="display:flex;justify-content:space-between"><h2 style="margin:0;font-size:18px">Fetch to-do</h2><button class="btn small" onclick="$('#modal').classList.remove('open')">✕</button></div>
+      <p>Claude aapke Brave mein <b>UMS + LPU eMail</b>, <b>Gmail</b>, <b>WhatsApp group K3D08</b> aur mails/WhatsApp mein aaye <b>Google Sheets</b> (UID 35210 wali rows) padh kar yeh list update karega. Subah 9:25 (Mon–Sat) yeh apne aap hota hai.</p>
+      <p><b>Abhi chalana hai?</b> Neeche button se Claude khulega — wahan bas <code>fetch karo</code> likh dijiye. Ek scan mein ~10–15 minute lagte hain; UMS logged in hona chahiye.</p>
+      <a class="btn primary" href="${CLAUDE_FETCH_URL}" target="_blank" rel="noopener">Claude kholo ↗</a>`;
+    $('#modal').classList.add('open');
+  };
 }
 // API used by the scheduled scans (run in this same browser via Claude in Chrome)
 window.MH = {
