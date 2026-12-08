@@ -6,58 +6,108 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Mentee Hub</title>
 <style>
-:root{--bg:#f6f5f2;--card:#fff;--ink:#1c1b19;--mute:#6b6862;--line:#e6e3dc;--accent:#d9480f;--accent-soft:#fff1e8;--ok:#2b8a3e;--ok-soft:#ebfbee;--warn:#b7791f;--warn-soft:#fff8e1;--bad:#c92a2a;--bad-soft:#fff0f0;--r:10px}
+:root{
+  --bg:#f4f3ef;--card:#ffffff;--card2:#faf9f6;--ink:#1d1c1a;--mute:#6d6a63;--line:#e7e4dd;--line2:#d8d4ca;
+  --accent:#e0531f;--accent-ink:#b8400f;--accent-soft:#fff0e7;
+  --ok:#23854a;--ok-soft:#e9f8ee;--warn:#a96d10;--warn-soft:#fff6de;--bad:#c62f2f;--bad-soft:#fff0f0;
+  --blue:#2560c9;--blue-soft:#ebf2ff;--violet:#6b46c1;--violet-soft:#f3eeff;
+  --side:#1f1d1a;--side-ink:#d9d5cc;--side-mute:#8f8a80;
+  --r:14px;--r-sm:9px;--shadow:0 1px 2px rgba(20,18,15,.05),0 2px 10px rgba(20,18,15,.04)
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#151413;--card:#1f1d1b;--card2:#252321;--ink:#f0ede7;--mute:#a29d93;--line:#34312d;--line2:#45413b;
+  --accent:#ff7a45;--accent-ink:#ff9a6e;--accent-soft:#3a2418;
+  --ok:#5fd08a;--ok-soft:#173022;--warn:#f2bf55;--warn-soft:#352a12;--bad:#ff7070;--bad-soft:#3a1c1c;
+  --blue:#7fa8ff;--blue-soft:#1b2640;--violet:#b49cff;--violet-soft:#2a2140;
+  --side:#0f0e0d;--side-ink:#d9d5cc;--side-mute:#8a857c;--shadow:none}}
+:root[data-theme="dark"]{
+  --bg:#151413;--card:#1f1d1b;--card2:#252321;--ink:#f0ede7;--mute:#a29d93;--line:#34312d;--line2:#45413b;
+  --accent:#ff7a45;--accent-ink:#ff9a6e;--accent-soft:#3a2418;
+  --ok:#5fd08a;--ok-soft:#173022;--warn:#f2bf55;--warn-soft:#352a12;--bad:#ff7070;--bad-soft:#3a1c1c;
+  --blue:#7fa8ff;--blue-soft:#1b2640;--violet:#b49cff;--violet-soft:#2a2140;
+  --side:#0f0e0d;--side-ink:#d9d5cc;--side-mute:#8a857c;--shadow:none}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif}
-header{display:flex;align-items:center;gap:16px;padding:14px 24px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
-header h1{font-size:18px;margin:0;letter-spacing:-.01em}
-header h1 span{color:var(--accent)}
-nav{display:flex;gap:4px;margin-left:12px;flex-wrap:wrap}
-nav button{border:0;background:none;padding:7px 12px;border-radius:8px;font:inherit;color:var(--mute);cursor:pointer}
-nav button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--ink);font:14px/1.55 "Inter","Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+/* ---------- app shell: sidebar + content ---------- */
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+aside.side{background:var(--side);color:var(--side-ink);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:18px 12px;gap:6px;overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 10px 16px}
+.brand .logo{width:34px;height:34px;border-radius:10px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+.brand h1{font-size:16px;margin:0;color:#fff;letter-spacing:-.01em;line-height:1.15}
+.brand h1 small{display:block;font-weight:500;font-size:11.5px;color:var(--side-mute)}
+nav#nav{display:flex;flex-direction:column;gap:2px}
+nav#nav button{display:flex;align-items:center;gap:10px;border:0;background:none;padding:9px 12px;border-radius:10px;font:inherit;color:var(--side-ink);cursor:pointer;text-align:left;width:100%}
+nav#nav button .ic{width:20px;text-align:center;font-size:15px;opacity:.9}
+nav#nav button:hover{background:rgba(255,255,255,.06)}
+nav#nav button.on{background:var(--accent);color:#fff;font-weight:600}
+nav#nav .sep{height:1px;background:rgba(255,255,255,.08);margin:8px 6px}
+.side-foot{margin-top:auto;display:flex;flex-direction:column;gap:8px;padding:12px 6px 4px}
+.sync-pill{font-size:11.5px;color:var(--side-mute)}
+.theme-btn{background:none;border:1px solid rgba(255,255,255,.14);color:var(--side-ink);border-radius:9px;padding:6px 10px;font:inherit;font-size:12.5px;cursor:pointer}
+.content{min-width:0}
+main{padding:24px 28px 60px;max-width:1380px;margin:0 auto}
 .spacer{flex:1}
-.sync-pill{font-size:12px;color:var(--mute)}
-.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 14px;border-radius:8px;font:inherit;cursor:pointer;white-space:nowrap}
-.btn:hover{border-color:#cfcabe}
+/* mobile: sidebar becomes a top bar with scrollable tabs */
+@media (max-width:900px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  aside.side{min-width:0}
+  aside.side{position:sticky;height:auto;flex-direction:row;align-items:center;padding:10px 12px;gap:10px;z-index:10;overflow:visible}
+  .brand{padding:0}.brand h1 small{display:none}
+  nav#nav{flex-direction:row;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none}
+  .brand h1{display:none}
+  .side-foot .btn{padding:6px 10px;font-size:12.5px}
+  .addbar input[type=search]{min-width:0;flex-basis:100%}
+  .hero h2{font-size:20px}
+  nav#nav::-webkit-scrollbar{display:none}
+  nav#nav button{white-space:nowrap;width:auto;padding:7px 11px}
+  nav#nav .sep,.side-foot .sync-pill,.side-foot .theme-btn{display:none}
+  .side-foot{margin:0;padding:0}
+  main{padding:16px 16px 50px}
+}
+/* ---------- base components (used by every view) ---------- */
+.btn{border:1px solid var(--line2);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:var(--r-sm);font:inherit;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;gap:6px;transition:border-color .15s,background .15s}
+.btn:hover{border-color:var(--mute)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
-.btn.small{padding:4px 10px;font-size:12.5px}
-main{padding:20px 24px;max-width:1400px;margin:0 auto}
+.btn.primary:hover{background:var(--accent-ink);border-color:var(--accent-ink)}
+.btn.small{padding:5px 10px;font-size:12.5px}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--mute)}
 .grid{display:grid;gap:14px}
 .stats{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
-.stat .n{font-size:28px;font-weight:700;letter-spacing:-.02em}
-.stat .l{color:var(--mute);font-size:12.5px;text-transform:uppercase;letter-spacing:.04em}
-.stat.bad .n{color:var(--bad)} .stat.warn .n{color:var(--warn)} .stat.ok .n{color:var(--ok)}
-.stat{cursor:pointer}
-h2{font-size:15px;margin:22px 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow)}
+.stat{cursor:pointer;position:relative;overflow:hidden}
+.stat .n{font-size:28px;font-weight:750;letter-spacing:-.02em;line-height:1.15}
+.stat .l{color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.05em;margin-top:2px}
+.stat.bad .n{color:var(--bad)} .stat.warn .n{color:var(--warn)} .stat.ok .n{color:var(--ok)} .stat.blue .n{color:var(--blue)} .stat.violet .n{color:var(--violet)}
+h2{font-size:15px;margin:24px 0 10px;letter-spacing:-.005em}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
-.toolbar input[type=search],.toolbar select{padding:7px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
-.toolbar input[type=search]{min-width:240px}
-.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 11px;font-size:12.5px;cursor:pointer}
-.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-.tablewrap{overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
+.toolbar input[type=search],.toolbar input[type=date],.toolbar select{padding:8px 10px;border:1px solid var(--line2);border-radius:var(--r-sm);font:inherit;background:var(--card);color:var(--ink)}
+.toolbar input[type=search]{min-width:240px;flex:1}
+.chip{border:1px solid var(--line2);background:var(--card);color:var(--ink);border-radius:999px;padding:4px 12px;font-size:12.5px;cursor:pointer}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tablewrap{overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
 table{border-collapse:collapse;width:100%;font-size:13px}
-th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
-th{position:sticky;top:0;background:#faf9f6;font-weight:600;color:var(--mute);font-size:12px;cursor:pointer;user-select:none}
-tbody tr:hover{background:#fcfbf8;cursor:pointer}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{position:sticky;top:0;background:var(--card2);font-weight:600;color:var(--mute);font-size:12px;cursor:pointer;user-select:none}
+tbody tr:hover{background:var(--card2);cursor:pointer}
 td.num{text-align:right;font-variant-numeric:tabular-nums}
-.tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:600}
-.tag.ok{background:var(--ok-soft);color:var(--ok)} .tag.bad{background:var(--bad-soft);color:var(--bad)} .tag.warn{background:var(--warn-soft);color:var(--warn)} .tag.mute{background:#f1efe9;color:var(--mute)}
-.empty{padding:40px;text-align:center;color:var(--mute)}
-a{color:var(--accent)}
-.drawer{position:fixed;inset:0;background:rgba(20,18,15,.35);display:none;z-index:20}
+.tag{display:inline-block;padding:1px 9px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.tag.ok{background:var(--ok-soft);color:var(--ok)} .tag.bad{background:var(--bad-soft);color:var(--bad)} .tag.warn{background:var(--warn-soft);color:var(--warn)} .tag.mute{background:var(--card2);color:var(--mute);border:1px solid var(--line)} .tag.blue{background:var(--blue-soft);color:var(--blue)} .tag.violet{background:var(--violet-soft);color:var(--violet)}
+.empty{padding:36px;text-align:center;color:var(--mute)}
+a{color:var(--accent-ink)}
+.drawer{position:fixed;inset:0;background:rgba(15,13,11,.45);display:none;z-index:20}
 .drawer.open{display:block}
 .drawer .panel{position:absolute;right:0;top:0;bottom:0;width:min(640px,100%);background:var(--bg);overflow:auto;padding:22px}
 .kv{display:grid;grid-template-columns:150px 1fr;gap:6px 12px;font-size:13.5px}
 .kv div:nth-child(odd){color:var(--mute)}
-.modal{position:fixed;inset:0;background:rgba(20,18,15,.4);display:none;z-index:30;align-items:center;justify-content:center;padding:20px}
+.modal{position:fixed;inset:0;background:rgba(15,13,11,.45);display:none;z-index:30;align-items:center;justify-content:center;padding:20px}
 .modal.open{display:flex}
-.modal .box{background:var(--card);border-radius:14px;max-width:720px;width:100%;max-height:90vh;overflow:auto;padding:24px}
+.modal .box{background:var(--card);color:var(--ink);border-radius:16px;max-width:720px;width:100%;max-height:90vh;overflow:auto;padding:24px}
 .steps{counter-reset:s;list-style:none;padding:0}
 .steps li{counter-increment:s;position:relative;padding:4px 0 12px 38px}
-.steps li:before{content:counter(s);position:absolute;left:0;top:2px;width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:700;display:flex;align-items:center;justify-content:center}
-.bm{display:inline-block;padding:8px 16px;background:#1c1b19;color:#fff!important;border-radius:8px;text-decoration:none;font-weight:600;cursor:grab}
-textarea,input.f,select.f{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+.steps li:before{content:counter(s);position:absolute;left:0;top:2px;width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent-ink);font-weight:700;display:flex;align-items:center;justify-content:center}
+.bm{display:inline-block;padding:8px 16px;background:var(--side);color:#fff!important;border-radius:8px;text-decoration:none;font-weight:600;cursor:grab}
+textarea,input.f,select.f{width:100%;padding:8px 10px;border:1px solid var(--line2);border-radius:var(--r-sm);font:inherit;background:var(--card);color:var(--ink)}
 textarea{min-height:110px;resize:vertical}
 label.l{display:block;font-size:12.5px;color:var(--mute);margin:10px 0 4px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
@@ -65,48 +115,89 @@ label.l{display:block;font-size:12.5px;color:var(--mute);margin:10px 0 4px}
 .queue li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
 .queue li.sent{opacity:.5}
 .queue li.cur{background:var(--accent-soft);border-radius:6px;padding-left:6px}
-.note{background:var(--warn-soft);border:1px solid #f2dfa7;border-radius:8px;padding:10px 12px;font-size:13px}
-.bars{display:flex;flex-direction:column;gap:6px}
+.note{background:var(--warn-soft);border:1px solid var(--line2);border-radius:var(--r-sm);padding:10px 12px;font-size:13px}
+.bars{display:flex;flex-direction:column;gap:7px}
 .barrow{display:grid;grid-template-columns:70px 1fr 110px;gap:8px;align-items:center;font-size:12.5px}
-.barrow .t{height:8px;background:#eeeae2;border-radius:4px;overflow:hidden}
+.barrow .t{height:8px;background:var(--card2);border:1px solid var(--line);border-radius:4px;overflow:hidden}
 .barrow .t i{display:block;height:100%;background:var(--ok)}
 .barrow .t i.low{background:var(--bad)}
-.todo{display:grid;grid-template-columns:24px 1fr auto;gap:10px;align-items:start;padding:10px 4px;border-bottom:1px solid var(--line)}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;display:none;z-index:50;box-shadow:0 6px 24px rgba(0,0,0,.2)}
+/* ---------- task rows (Today, profile, capstone) ---------- */
+.todo{display:grid;grid-template-columns:22px 1fr auto;gap:12px;align-items:start;padding:12px 6px;border-bottom:1px solid var(--line)}
 .todo:last-child{border-bottom:0}
+.todo input[type=checkbox]{width:18px;height:18px;margin-top:2px;accent-color:var(--accent);cursor:pointer}
 .todo.done .tt{text-decoration:line-through;color:var(--mute)}
-.todo .tt{font-weight:600}
-.todo .meta{font-size:12px;color:var(--mute);margin-top:2px}
-.prio-high{border-left:4px solid var(--bad)} .prio-med{border-left:4px solid var(--warn)} .prio-low{border-left:4px solid #cfcabe}
-.bucket{border-radius:var(--r);padding:4px 12px;margin-bottom:6px;border:1px solid var(--line)}
-.bucket h3{margin:10px 0 4px;font-size:14px}
-.b-red{background:#fff0f0;border-color:#f3c4c4}.b-red h3{color:var(--bad)}
-.b-yellow{background:#fff8e1;border-color:#f2dfa7}.b-yellow h3{color:var(--warn)}
-.b-grey{background:#f4f3ef;border-color:#e2dfd7}.b-grey h3{color:var(--mute)}
-.b-green{background:#ebfbee;border-color:#b9e8c2}.b-green h3{color:var(--ok)}
-.duepill{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;margin-left:6px;background:#fff;border:1px solid var(--line)}
-.report{background:var(--bad-soft);border:1px solid #f3c4c4;border-radius:var(--r);padding:14px 16px}
-.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:10px;display:none;z-index:50}
+.todo .tt{font-weight:600;line-height:1.4}
+.todo .meta{font-size:12.5px;color:var(--mute);margin-top:4px;line-height:1.5}
+.todo .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.prio-high{box-shadow:inset 3px 0 0 var(--bad)} .prio-med{box-shadow:inset 3px 0 0 var(--warn)} .prio-low{box-shadow:inset 3px 0 0 var(--line2)}
+.bucket{border-radius:var(--r);padding:2px 14px 4px;margin-bottom:12px;border:1px solid var(--line);background:var(--card);box-shadow:var(--shadow)}
+.bucket h3{margin:12px 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;display:flex;align-items:center;gap:8px}
+.bucket h3 .count{background:var(--card2);border:1px solid var(--line);color:var(--mute);border-radius:999px;padding:0 8px;font-size:11.5px}
+.b-red h3{color:var(--bad)} .b-yellow h3{color:var(--warn)} .b-grey h3{color:var(--mute)} .b-green h3{color:var(--ok)}
+.b-red{border-top:3px solid var(--bad)} .b-yellow{border-top:3px solid var(--warn)} .b-grey{border-top:3px solid var(--line2)} .b-green{border-top:3px solid var(--ok)}
+.duepill{display:inline-block;font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--card2);border:1px solid var(--line);color:var(--mute)}
+.duepill.red{background:var(--bad-soft);border-color:transparent;color:var(--bad)}
+.report{background:var(--bad-soft);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+/* ---------- Today view ---------- */
+.hero{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+.hero h2{font-size:24px;margin:0;letter-spacing:-.02em}
+.hero .sub{color:var(--mute);font-size:13px;margin-top:2px}
+.today-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:18px;align-items:start;margin-top:18px}
+@media(max-width:1100px){.today-grid{grid-template-columns:1fr}}
+.panel-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden}
+.panel-card > .ph{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--line)}
+.panel-card > .ph h3{margin:0;font-size:14px;flex:1}
+.panel-card > .ph .count{font-size:12px;color:var(--mute)}
+.panel-card > .pb{padding:4px 16px 8px}
+.panel-card.opp > .ph{background:linear-gradient(90deg,var(--ok-soft),transparent)}
+.panel-card.exm > .ph{background:linear-gradient(90deg,var(--blue-soft),transparent)}
+.panel-card.msg > .ph{background:linear-gradient(90deg,var(--warn-soft),transparent)}
+.opp-row{display:grid;grid-template-columns:34px 1fr;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.opp-row:last-child{border-bottom:0}
+.opp-ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:17px}
+.opp-ic.leave{background:var(--ok-soft)} .opp-ic.money{background:var(--warn-soft)} .opp-ic.grant{background:var(--violet-soft)} .opp-ic.other{background:var(--card2)}
+.opp-row .tt{font-weight:600;line-height:1.35}
+.opp-row .meta{font-size:12.5px;color:var(--mute);margin-top:3px}
+.opp-row .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.opp-row .acts label{font-size:12px;color:var(--mute);display:flex;gap:5px;align-items:center;cursor:pointer}
+.exm-hit{background:var(--ok-soft);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px;margin:10px 0}
+.exm-hit b{color:var(--ok)}
+details.more{margin-top:4px}
+details.more summary{cursor:pointer;color:var(--mute);font-size:12.5px;list-style:none}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary:before{content:'▸ ';}
+details.more[open] summary:before{content:'▾ ';}
+.addbar{display:flex;gap:8px;flex-wrap:wrap}
+.addbar input[type=search]{flex:1;min-width:220px}
 </style>
 </head>
 <body>
-<header>
-  <h1>Mentee <span>Hub</span></h1>
+<div class="app">
+<aside class="side">
+  <div class="brand"><div class="logo">MH</div><h1>Mentee Hub<small>Abhishek Gond · 35210</small></h1></div>
   <nav id="nav">
-    <button data-v="today" class="on">Today</button>
-    <button data-v="progress">My Progress</button>
-    <button data-v="capstone">Capstone</button>
-    <button data-v="overview">Overview</button>
-    <button data-v="placement">Placement mentees</button>
-    <button data-v="fresher">Fresher mentees</button>
-    <button data-v="message">Send messages</button>
-    <button data-v="settings">Data &amp; settings</button>
+    <button data-v="today" class="on"><span class="ic">☀</span>Today</button>
+    <button data-v="progress"><span class="ic">📈</span>My Progress</button>
+    <button data-v="capstone"><span class="ic">🎓</span>Capstone</button>
+    <div class="sep"></div>
+    <button data-v="overview"><span class="ic">▦</span>Overview</button>
+    <button data-v="placement"><span class="ic">💼</span>Placement mentees</button>
+    <button data-v="fresher"><span class="ic">🌱</span>Fresher mentees</button>
+    <button data-v="message"><span class="ic">💬</span>Send messages</button>
+    <div class="sep"></div>
+    <button data-v="settings"><span class="ic">⚙</span>Data &amp; settings</button>
   </nav>
-  <div class="spacer"></div>
-  <span class="sync-pill" id="syncPill">Never synced</span>
-  <button class="btn primary" id="fetchBtn">⟳ Fetch from UMS</button>
-</header>
-
+  <div class="side-foot">
+    <button class="btn primary" id="fetchBtn">⟳ Fetch from UMS</button>
+    <span class="sync-pill" id="syncPill">Never synced</span>
+    <button class="theme-btn" id="themeBtn">◐ Theme: auto</button>
+  </div>
+</aside>
+<div class="content">
 <main id="main"></main>
+</div>
+</div>
 
 <div class="drawer" id="drawer"><div class="panel" id="drawerPanel"></div></div>
 <div class="modal" id="modal"><div class="box" id="modalBox"></div></div>
@@ -202,11 +293,14 @@ if (!db.todos) db.todos = [];
 if (!db.reports) db.reports = [];
 const PRIO = { high: 0, med: 1, low: 2 };
 const SRC_ICON = { Email: '✉', UMS: '🏫', DPR: '📝', OBP: '📊', Exam: '🧾', Mentee: '🎓', Sheet: '📄', Message: '💬', Other: '•' };
+const isSide = t => t.kind === 'opportunity' || t.kind === 'exemption'; // shown in their own panels on Today, not in the task buckets
 function todoRow(t) {
-  return `<div class="todo prio-${t.priority || 'med'} ${t.status === 'done' ? 'done' : ''}" style="padding-left:10px">
-    <input type="checkbox" data-todo="${esc(t.id)}" ${t.status === 'done' ? 'checked' : ''}>
-    <div><div class="tt">${SRC_ICON[t.source] || '•'} ${esc(t.title)}${t.status === 'done' ? '' : dueLabel(t)}</div>
-      <div class="meta">${esc(t.source || '')}${t.due ? ' · due ' + esc(t.due) : ''}${t.carried ? ' · <b style="color:var(--bad)">pending since ' + esc(t.carried) + '</b>' : ''}${t.detail ? ' · ' + esc(t.detail) : ''}</div></div>
+  const done = t.status === 'done';
+  return `<div class="todo prio-${t.priority || 'med'} ${done ? 'done' : ''}" style="padding-left:12px">
+    <input type="checkbox" data-todo="${esc(t.id)}" ${done ? 'checked' : ''} title="${done ? 'Wapas open karein' : 'Done mark karein'}">
+    <div><div class="tt">${SRC_ICON[t.source] || '•'} ${esc(t.title)}</div>
+      <div class="chips">${done ? '' : dueLabel(t)}${t.source ? `<span class="tag mute">${esc(t.source)}</span>` : ''}${t.due ? `<span class="tag mute">due ${esc(t.due)}</span>` : ''}${t.carried ? `<span class="tag bad">pending since ${esc(t.carried)}</span>` : ''}</div>
+      ${t.detail ? (t.detail.length > 140 ? `<details class="more"><summary>${esc(t.detail.slice(0, 120))}…</summary><div class="meta">${esc(t.detail)}</div></details>` : `<div class="meta">${esc(t.detail)}</div>`) : ''}</div>
     <div style="display:flex;gap:6px">${t.link ? `<a class="btn small" href="${esc(t.link)}" target="_blank" rel="noopener">Open ↗</a>` : ''}</div>
   </div>`;
 }
@@ -228,42 +322,71 @@ function bucketOf(t) {
   if (n == null) return t.priority === 'high' ? 'red' : t.priority === 'low' ? 'grey' : 'yellow';
   return n <= 2 ? 'red' : n <= 5 ? 'yellow' : 'grey';
 }
-function dueLabel(t) { const n = daysLeft(t); if (n == null) return ''; return n < 0 ? `<span class="duepill" style="color:var(--bad)">${-n} din overdue</span>` : n === 0 ? '<span class="duepill" style="color:var(--bad)">aaj</span>' : n === 1 ? '<span class="duepill" style="color:var(--bad)">kal</span>' : `<span class="duepill">${n} din baaki</span>`; }
+function dueLabel(t) { const n = daysLeft(t); if (n == null) return ''; return n < 0 ? `<span class="duepill red">${-n} din overdue</span>` : n === 0 ? '<span class="duepill red">aaj</span>' : n === 1 ? '<span class="duepill red">kal</span>' : `<span class="duepill">${n} din baaki</span>`; }
 const CLAUDE_FETCH_URL = 'https://claude.ai/code/session_01H4Ezy1KarRh2RhVRvDaH9S';
+const OPP_META = { leave: ['🌴', 'Extra leave'], money: ['💰', 'Extra income'], grant: ['🔬', 'Grant / funding'], other: ['✨', 'Opportunity'] };
+function greeting() { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; }
 function renderToday() {
   db.todos = db.todos || []; db.reports = db.reports || [];
-  const open = db.todos.filter(t => t.status !== 'done' && t.kind !== 'auto' && t.kind !== 'approve').sort((a, b) => (daysLeft(a) ?? 99) - (daysLeft(b) ?? 99) || (PRIO[a.priority] ?? 1) - (PRIO[b.priority] ?? 1));
-  const doneToday = db.todos.filter(t => t.status === 'done' && t.kind !== 'auto' && t.kind !== 'approve');
+  const byDue = (a, b) => (daysLeft(a) ?? 99) - (daysLeft(b) ?? 99) || (PRIO[a.priority] ?? 1) - (PRIO[b.priority] ?? 1);
+  const open = db.todos.filter(t => t.status !== 'done' && t.kind !== 'auto' && t.kind !== 'approve' && !isSide(t)).sort(byDue);
+  const doneToday = db.todos.filter(t => t.status === 'done' && t.kind !== 'auto' && t.kind !== 'approve' && !isSide(t));
   const auto = db.todos.filter(t => t.kind === 'auto');
   const approve = db.todos.filter(t => t.kind === 'approve' && t.status !== 'done');
+  const opps = db.todos.filter(t => t.kind === 'opportunity' && t.status !== 'done').sort(byDue);
+  const exms = db.todos.filter(t => t.kind === 'exemption' && t.status !== 'done').sort((a, b) => (b.matched ? 1 : 0) - (a.matched ? 1 : 0) || byDue(a, b));
+  const exHits = exms.filter(t => t.matched);
   const lastEod = db.reports.filter(r => r.kind === 'eod').slice(-1)[0];
   const lastScan = db.reports.filter(r => r.kind === 'morning').slice(-1)[0];
   const hi = open.filter(t => t.priority === 'high').length;
+  const stat = (n, l, cls, jump) => `<div class="card stat ${cls}" ${jump ? `data-jump="${jump}"` : ''}><div class="n">${n}</div><div class="l">${l}</div></div>`;
+  const dateStr = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
   $('#main').innerHTML = `
-    <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap">
-      <h2 style="font-size:20px;margin:0">Today's work</h2>
-      <button class="btn primary small" id="fetchTodos">⟳ Fetch to-do (Gmail · WhatsApp K3D08 · UMS · Sheets)</button>
-      <span style="color:var(--mute)">${lastScan ? 'Last scan ' + fmtDate(lastScan.at) + ' · ' + esc(lastScan.summary || '') : 'No scan yet — the 9:05 AM scan fills this list (Mon–Sat).'}</span>
+    <div class="hero">
+      <div style="flex:1;min-width:240px"><h2>${greeting()}, Abhishek 👋</h2>
+        <div class="sub">${esc(dateStr)} · ${lastScan ? 'Last scan ' + fmtDate(lastScan.at) + (lastScan.summary ? ' — ' + esc(lastScan.summary) : '') : 'No scan yet — the 9:25 AM scan fills this page (Mon–Sat).'}</div></div>
+      <button class="btn primary" id="fetchTodos">⟳ Fetch to-do</button>
     </div>
-    ${lastEod && lastEod.pending && lastEod.pending.length ? `<div class="report" style="margin-top:14px"><b>⚠ Pending from ${esc(lastEod.date)} (end-of-day report)</b>
-      <ul style="margin:6px 0 0;padding-left:18px">${lastEod.pending.map(p => `<li><b>${esc(p.priority === 'high' ? 'HIGH' : p.priority || '')}</b> ${esc(p.title)}${p.link ? ` — <a href="${esc(p.link)}" target="_blank" rel="noopener">open</a>` : ''}</li>`).join('')}</ul>
-      ${lastEod.note ? `<div style="margin-top:6px">${esc(lastEod.note)}</div>` : ''}</div>` : ''}
-    <div class="grid stats" style="margin-top:14px">
-      <div class="card stat ${hi ? 'bad' : 'ok'}"><div class="n">${hi}</div><div class="l">High priority open</div></div>
-      <div class="card stat"><div class="n">${open.length}</div><div class="l">Open tasks</div></div>
-      <div class="card stat ok"><div class="n">${auto.length}</div><div class="l">Done automatically</div></div>
-      <div class="card stat ${approve.length ? 'warn' : 'ok'}"><div class="n">${approve.length}</div><div class="l">Messages waiting for you</div></div>
+    <div class="grid stats">
+      ${stat(hi, 'High priority', hi ? 'bad' : 'ok', 'tasks')}
+      ${stat(open.length, 'Open tasks', '', 'tasks')}
+      ${stat(opps.length, 'Opportunities', opps.length ? 'ok' : '', 'opps')}
+      ${stat(exHits.length, 'My classes exempted', exHits.length ? 'blue' : '', 'exms')}
+      ${stat(approve.length, 'Messages to send', approve.length ? 'warn' : 'ok', 'msgs')}
     </div>
-    <h2>To do (${open.length})</h2>
-    ${open.length ? [['red', '🔴 Urgent — overdue / 2 din ke andar'], ['yellow', '🟡 Medium — 3 se 5 din'], ['grey', '⚪ Later — 5 din se zyada']].map(([b, label]) => { const L = open.filter(t => bucketOf(t) === b); return L.length ? `<div class="bucket b-${b}"><h3>${label} (${L.length})</h3>${L.map(todoRow).join('')}</div>` : ''; }).join('') : '<div class="card empty">Nothing open. 🎉</div>'}
-    ${approve.length ? `<h2>💬 Messages ready — needs your OK to send</h2><div class="card" style="padding:4px 12px">${approve.map(t => `<div class="todo prio-med" style="padding-left:10px"><input type="checkbox" data-todo="${esc(t.id)}"><div><div class="tt">${esc(t.title)}</div><div class="meta">${esc(t.detail || '')}</div></div><div style="display:flex;gap:6px">${t.link ? `<a class="btn small primary" href="${esc(t.link)}" target="wa" rel="noopener">Review &amp; send ↗</a>` : ''}${t.recipients ? `<button class="btn small" data-q="${esc(t.id)}">Queue in Send messages</button>` : ''}</div></div>`).join('')}</div>` : ''}
-    ${auto.length ? `<h2>✅ Done automatically today</h2><div class="card" style="padding:4px 12px">${auto.map(t => `<div class="todo done" style="padding-left:10px"><span>✓</span><div><div class="tt" style="text-decoration:none;color:var(--ink)">${esc(t.title)}</div><div class="meta">${esc(t.detail || '')}</div></div><div>${t.link ? `<a class="btn small" href="${esc(t.link)}" target="_blank" rel="noopener">View ↗</a>` : ''}</div></div>`).join('')}</div>` : ''}
-    ${doneToday.length ? `<div class="bucket b-green" style="margin-top:14px"><h3>✅ Done (${doneToday.length})</h3>${doneToday.map(todoRow).join('')}</div>` : ''}
-    <h2>Add your own task</h2>
-    <div class="toolbar"><input type="search" id="newTodo" placeholder="e.g. Upload ETP marks for K4RGC0405" style="min-width:360px"><input type="date" id="newDue" title="Due date"><select id="newPrio"><option value="high">High</option><option value="med" selected>Medium</option><option value="low">Low</option></select><button class="btn" id="addTodo">Add</button></div>`;
+    ${lastEod && lastEod.pending && lastEod.pending.length ? `<details class="report" style="margin-top:16px"><summary style="cursor:pointer"><b>⚠ ${lastEod.pending.length} kaam ${esc(lastEod.date)} se pending (end-of-day report)</b> <span style="color:var(--mute);font-size:12.5px">— dekhne ke liye click karein</span></summary>
+      <ul style="margin:8px 0 0;padding-left:18px">${lastEod.pending.map(p => `<li><b>${esc(p.priority === 'high' ? 'HIGH' : p.priority || '')}</b> ${esc(p.title)}${p.link ? ` — <a href="${esc(p.link)}" target="_blank" rel="noopener">open</a>` : ''}</li>`).join('')}</ul>
+      ${lastEod.note ? `<div style="margin-top:6px">${esc(lastEod.note)}</div>` : ''}</details>` : ''}
+    <div class="today-grid">
+      <div id="tasks">
+        ${exHits.length ? `<div class="exm-hit"><b>🎉 ${exHits.length} class exempt:</b> ${exHits.map(t => esc(t.title)).join(' · ')}</div>` : ''}
+        ${open.length ? [['red', '🔴 Urgent — overdue / 2 din'], ['yellow', '🟡 3 se 5 din'], ['grey', '⚪ Baad mein']].map(([b, label]) => { const L = open.filter(t => bucketOf(t) === b); return L.length ? `<div class="bucket b-${b}"><h3>${label} <span class="count">${L.length}</span></h3>${L.map(todoRow).join('')}</div>` : ''; }).join('') : '<div class="card empty">Kuch pending nahi. 🎉</div>'}
+        <div class="card" style="margin-top:4px"><div style="font-weight:600;margin-bottom:8px">➕ Apna task jodein</div>
+          <div class="toolbar addbar" style="margin:0"><input type="search" id="newTodo" placeholder="e.g. Upload ETP marks for K4RGC0405"><input type="date" id="newDue" title="Due date"><select id="newPrio"><option value="high">High</option><option value="med" selected>Medium</option><option value="low">Low</option></select><button class="btn primary" id="addTodo">Add</button></div></div>
+        ${doneToday.length ? `<details class="bucket b-green" style="margin-top:14px"><summary style="cursor:pointer;list-style:none"><h3 style="display:inline-flex">✅ Done <span class="count">${doneToday.length}</span></h3></summary>${doneToday.map(todoRow).join('')}</details>` : ''}
+      </div>
+      <div>
+        <div class="panel-card opp" id="opps"><div class="ph"><span>🌟</span><h3>Opportunities — extra leave / income</h3><span class="count">${opps.length}</span></div>
+          <div class="pb">${opps.length ? opps.map(t => { const m = OPP_META[t.oppType] || OPP_META.other; return `<div class="opp-row"><div class="opp-ic ${t.oppType || 'other'}" title="${m[1]}">${m[0]}</div><div>
+            <div class="tt">${esc(t.title)}</div>
+            <div class="chips" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px"><span class="tag ${t.oppType === 'leave' ? 'ok' : t.oppType === 'money' ? 'warn' : t.oppType === 'grant' ? 'violet' : 'mute'}">${m[1]}</span>${dueLabel(t)}${t.source ? `<span class="tag mute">${esc(t.source)}</span>` : ''}</div>
+            ${t.detail ? `<details class="more"><summary>Details</summary><div class="meta">${esc(t.detail)}</div></details>` : ''}
+            <div class="acts">${t.link ? `<a class="btn small" href="${esc(t.link)}" target="_blank" rel="noopener">Open ↗</a>` : ''}<label><input type="checkbox" data-todo="${esc(t.id)}"> Ho gaya / nahi chahiye</label></div></div></div>`; }).join('') : '<div class="empty" style="padding:18px">Abhi koi nayi opportunity nahi mili.</div>'}</div></div>
+        <div class="panel-card exm" id="exms"><div class="ph"><span>🗓</span><h3>Class exemptions vs my timetable</h3><span class="count">${exms.length}</span></div>
+          <div class="pb">${exms.length ? exms.map(t => `<div class="opp-row"><div class="opp-ic ${t.matched ? 'leave' : 'other'}">${t.matched ? '✅' : '➖'}</div><div>
+            <div class="tt">${esc(t.title)}</div>
+            <div class="chips" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px">${t.matched ? '<span class="tag ok">Aapki class match</span>' : '<span class="tag mute">Aapki class match nahi</span>'}${t.due ? `<span class="tag mute">${esc(t.due)}</span>` : ''}</div>
+            ${t.detail ? `<div class="meta">${esc(t.detail)}</div>` : ''}
+            <div class="acts">${t.link ? `<a class="btn small" href="${esc(t.link)}" target="_blank" rel="noopener">Open ↗</a>` : ''}<label><input type="checkbox" data-todo="${esc(t.id)}"> Hide</label></div></div></div>`).join('') : '<div class="empty" style="padding:18px">Koi exemption notice nahi mila.</div>'}</div></div>
+        ${approve.length ? `<div class="panel-card msg" id="msgs"><div class="ph"><span>💬</span><h3>Messages ready — aapke OK ka intezaar</h3><span class="count">${approve.length}</span></div><div class="pb">${approve.map(t => `<div class="opp-row" style="grid-template-columns:22px 1fr"><input type="checkbox" data-todo="${esc(t.id)}" style="margin-top:3px;accent-color:var(--accent)"><div><div class="tt">${esc(t.title)}</div><div class="meta">${esc(t.detail || '')}</div><div class="acts">${t.link ? `<a class="btn small primary" href="${esc(t.link)}" target="wa" rel="noopener">Review &amp; send ↗</a>` : ''}${t.recipients ? `<button class="btn small" data-q="${esc(t.id)}">Queue in Send messages</button>` : ''}</div></div></div>`).join('')}</div></div>` : '<div id="msgs"></div>'}
+        ${auto.length ? `<details class="panel-card" open><summary class="ph" style="cursor:pointer;list-style:none"><span>🤖</span><h3>Claude ne khud kar diya</h3><span class="count">${auto.length}</span></summary><div class="pb">${auto.map(t => `<div class="opp-row" style="grid-template-columns:22px 1fr"><span style="color:var(--ok)">✓</span><div><div class="tt" style="font-weight:500">${esc(t.title)}</div>${t.detail ? `<div class="meta">${esc(t.detail)}</div>` : ''}${t.link ? `<div class="acts"><a class="btn small" href="${esc(t.link)}" target="_blank" rel="noopener">View ↗</a></div>` : ''}</div></div>`).join('')}</div></details>` : ''}
+      </div>
+    </div>`;
+  document.querySelectorAll('[data-jump]').forEach(el => el.onclick = () => { const x = document.getElementById(el.dataset.jump); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   document.querySelectorAll('[data-todo]').forEach(cb => cb.onchange = () => { const t = db.todos.find(x => x.id === cb.dataset.todo); if (t) { t.status = cb.checked ? 'done' : 'open'; t.doneAt = cb.checked ? Date.now() : null; save(); renderToday(); } });
   document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { const t = db.todos.find(x => x.id === b.dataset.q); selected.clear(); (t.recipients || []).forEach(r => db.students[r] && selected.add(r)); if (t.message) { msg.tpl = 'auto_' + t.id; if (!db.templates.find(x => x.id === msg.tpl)) db.templates.push({ id: msg.tpl, name: t.title.slice(0, 40), text: t.message }); } go('message'); });
   $('#addTodo').onclick = () => { const v = $('#newTodo').value.trim(); if (!v) return; db.todos.push({ id: 'u' + Date.now(), title: v, priority: $('#newPrio').value, due: $('#newDue').value || undefined, source: 'Other', status: 'open', createdAt: Date.now(), manual: true }); save(); renderToday(); };
+  $('#newTodo').onkeydown = e => { if (e.key === 'Enter') $('#addTodo').click(); };
   $('#fetchTodos').onclick = () => {
     db.fetchRequests = (db.fetchRequests || []).concat(Date.now()).slice(-20); save();
     $('#modalBox').innerHTML = `<div style="display:flex;justify-content:space-between"><h2 style="margin:0;font-size:18px">Fetch to-do</h2><button class="btn small" onclick="$('#modal').classList.remove('open')">✕</button></div>
@@ -336,7 +459,7 @@ function renderProfile() {
   const dsaDone = DSA_TOPICS.filter(t => p.dsa[t[0]]).length;
   const fbSorted = fb.params.slice().sort((a, b) => b.rating - a.rating);
   const apMin = ap.length ? Math.min(...ap.map(a => a.rating)) : 0, apMax = ap.length ? Math.max(...ap.map(a => a.rating)) : 0;
-  const openTodos = (db.todos || []).filter(t => t.status !== 'done' && t.kind !== 'auto');
+  const openTodos = (db.todos || []).filter(t => t.status !== 'done' && t.kind !== 'auto' && t.kind !== 'opportunity' && t.kind !== 'exemption');
   const overdue = openTodos.find(t => /actionable/i.test(t.title || ''));
   const highlights = [
     fbAvg != null && `Student feedback ${fbAvg.toFixed(2)} / 5 across ${fb.params.length} parameters, highest in ${fbSorted.slice(0, 2).map(x => x.name + ' (' + x.rating + ')').join(' and ')}`,
@@ -872,6 +995,12 @@ $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') $('#mo
 window.addEventListener('storage', e => { if (e.key === KEY) { db = load(); if (!db.templates) db.templates = DEFAULT_TEMPLATES.slice(); throttledRender(); } });
 if (location.hash === '#bridge') history.replaceState(null, '', location.pathname);
 window.name = 'menteehub';
+// light / dark / auto theme (remembered in this browser)
+const THEMES = ['auto', 'light', 'dark'];
+function applyTheme(t) { if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t); const b = $('#themeBtn'); if (b) b.textContent = '◐ Theme: ' + t; }
+let theme = 'auto'; try { theme = localStorage.getItem('menteeHub.theme') || 'auto'; } catch (e) {}
+applyTheme(theme);
+$('#themeBtn').onclick = () => { theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]; try { localStorage.setItem('menteeHub.theme', theme); } catch (e) {} applyTheme(theme); };
 render(); initBookmarklet();
 </script>
 </body>
