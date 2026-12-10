@@ -134,9 +134,16 @@
         const am = lines[i].match(/^(\d+) attended \/ (\d+) delivered/);
         if (am && cur) cur.courses.push({ code: lines[i - 2], pct: num((lines[i - 1] || '').replace('%', '')), attended: +am[1], delivered: +am[2] });
       }
-      const last = terms[terms.length - 1];
+      // ERP lists one term in several blocks (regular courses, then PEP/placement training).
+      // Use the block with the most courses as the term's attendance and keep the rest as PEP.
+      const lastCode = terms.length ? terms[terms.length - 1].term : null;
+      const same = terms.filter(x => x.term === lastCode);
+      const main = same.slice().sort((a, b) => b.courses.length - a.courses.length)[0];
+      const rest = same.filter(x => x !== main);
       const sum = (arr, k) => arr.reduce((s, c) => s + c[k], 0);
-      return { terms, currentTerm: last ? { term: last.term, pct: last.pct, attended: sum(last.courses, 'attended'), delivered: sum(last.courses, 'delivered'), courses: last.courses } : null };
+      const pepCourses = rest.flatMap(x => x.courses);
+      const pep = pepCourses.length ? { pct: rest.length === 1 ? rest[0].pct : Math.round(sum(pepCourses, 'attended') * 100 / Math.max(1, sum(pepCourses, 'delivered'))), courses: pepCourses } : null;
+      return { terms, currentTerm: main ? { term: main.term, pct: main.pct, attended: sum(main.courses, 'attended'), delivered: sum(main.courses, 'delivered'), courses: main.courses, pep } : null };
     };
     const parseResult = t => {
       const out = []; const re = /📚\s*\n?\s*([A-Z]{2,4}\d{2,4}[A-Z]?):([^\n]+)\n\s*ETT:\s*([^\n]+)\n\s*Total:\s*([^\n]+)/g; let x;

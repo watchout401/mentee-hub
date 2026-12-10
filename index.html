@@ -416,6 +416,8 @@ window.MH = {
   setCapstone(obj) { const C = capData(); db.capstone = Object.assign({}, C, obj, { marks: Object.assign({}, C.marks, obj.marks || {}), updatedAt: Date.now() }); save(); render(); return db.capstone.groups.length; },
   getCapstone() { return capData(); },
   markCapstoneUploaded(regs) { const C = capData(); regs.forEach(r => { if (C.marks[r]) C.marks[r].uploaded = true; }); save(); render(); return regs.length; },
+  // merge extra details (term attendance split, placement drives) into known students: { reg: {...} }
+  setStudentDetails(map) { let n = 0; for (const [reg, d] of Object.entries(map || {})) { const s = db.students[reg]; if (!s) continue; Object.assign(s, d, { detailsAt: Date.now() }); n++; } save(); render(); return n; },
   setAssigned(text) { const list = parseAssigned(text); db.settings.assigned = { list, at: Date.now(), source: 'Placement Master 3D08' }; applyAssigned(); save(); render(); return list.length; }
 };
 
@@ -493,7 +495,7 @@ function renderProfile() {
     ${tile(fbAvg != null ? fbAvg.toFixed(2) + '<span style="font-size:15px;color:var(--mute)"> / 5</span>' : '—', 'Student feedback', fb.session || '', fbAvg >= 4.2 ? 'ok' : 'warn')}
     ${tile(apAvg != null ? apAvg.toFixed(2) + '<span style="font-size:15px;color:var(--mute)"> / 10</span>' : '—', 'HOD monthly appraisal', ap.length + ' months')}
     ${tile(workDays ? pct(presentDays, workDays) + '%' : '—', 'Days present', presentDays + ' of ' + workDays + ' working days')}
-    ${tile(placed.length + ' / ' + pl.list.length, 'Placement mentees placed', intern.length + ' more with internships', 'ok')}
+    ${tile((placed.length + intern.length) + ' / ' + pl.list.length, 'Placement mentees placed', placed.length + ' full-time + ' + intern.length + ' internship', 'ok')}
     ${tile(teach.weeklyHours || '—', 'Teaching hrs / week', (teach.courses || []).map(c => c.code).join(', '))}
     ${tile((tr.hours || 0) + 'h', 'Training / FDP hours', 'target ' + (tr.target || '—') + 'h', (tr.hours || 0) >= (tr.target || 0) ? 'ok' : 'warn')}
     ${tile(openTodos.length, 'Open work items', openTodos.filter(t => t.priority === 'high').length + ' high priority · see Today', openTodos.some(t => t.priority === 'high') ? 'bad' : 'ok')}
@@ -647,7 +649,7 @@ function renderOverview() {
     <div class="grid stats">
       ${stat(P.length, 'Placement mentees', '', 'placement', '')}
       ${stat(F.length, 'Fresher mentees', '', 'fresher', '')}
-      ${stat(placed.length + ' / ' + P.length, 'Placed', 'ok', 'placement', 'placed')}
+      ${stat(placed.length + ' / ' + P.length, 'Placed (incl. internship)', 'ok', 'placement', 'placed')}
       ${stat(low.length, 'Attendance below 75%', low.length ? 'bad' : 'ok', low.some(s => group(s) === 'fresher') && !low.some(s => group(s) === 'placement') ? 'fresher' : 'placement', 'low')}
       ${stat(fee.length, 'Fee balance &gt; ₹10k', fee.length ? 'warn' : 'ok', 'placement', 'fee')}
       ${stat(pend.length, 'Fresher meetings pending', pend.length ? 'warn' : 'ok', 'fresher', 'meeting')}
@@ -696,7 +698,7 @@ const COLS = {
 };
 
 // placed if ERP says so, or the Placement Master sheet says Placed
-function isPlaced(s) { return s.sheetStatus ? /^placed/i.test(s.sheetStatus) : !!(s.placement && s.placement.placed); } // sheet status (kept current by the scans) separates placement from internship
+function isPlaced(s) { return s.sheetStatus ? /^placed|intern/i.test(s.sheetStatus) : !!(s.placement && s.placement.placed); } // internship offers count as placed (sheet status kept current by the scans)
 function placementCell(s) {
   const erp = s.placement && s.placement.offers && s.placement.offers.find(o => /PLACED|SELECTED/i.test(o.status));
   if (/intern/i.test(s.sheetStatus || '')) return `<span class="tag warn">Internship</span> ${esc(s.sheetCompany || (erp && erp.company) || '')}`;
@@ -762,11 +764,12 @@ function openStudent(reg) {
       <button class="btn small" onclick="closeDrawer()">✕</button>
     </div>
     <div style="margin:10px 0">${flags(s).map(f => `<span class="tag ${f[0]}">${f[1]}</span>`).join(' ')}</div>
-    <div class="grid stats" style="grid-template-columns:repeat(4,1fr)">
-      <div class="card stat ${attClass(att(s))}"><div class="n">${att(s) ?? '—'}${att(s) != null ? '%' : ''}</div><div class="l">Attendance</div></div>
+    <div class="grid stats" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">
+      <div class="card stat ${attClass(att(s))}"><div class="n">${att(s) ?? '—'}${att(s) != null ? '%' : ''}</div><div class="l">Attendance (term)</div>${c && c.pep || s.attendancePct != null ? `<div style="font-size:12px;color:var(--mute);margin-top:4px">${c && c.pep ? 'PEP ' + c.pep.pct + '%' : ''}${c && c.pep && s.attendancePct != null ? ' · ' : ''}${s.attendancePct != null ? 'Aggregate ' + s.attendancePct + '%' : ''}</div>` : ''}</div>
       <div class="card stat"><div class="n">${c && c.delivered ? c.attended + '/' + c.delivered : '—'}</div><div class="l">Classes (term)</div></div>
       <div class="card stat"><div class="n">${s.cgpa ? s.cgpa.toFixed(2) : '—'}</div><div class="l">CGPA</div></div>
       <div class="card stat ${s.feeBalance > 10000 ? 'warn' : ''}"><div class="n" style="font-size:20px">${inr(s.feeBalance)}</div><div class="l">Fee balance</div></div>
+      ${s.drives ? `<div class="card stat ${s.drives.eligible && s.drives.registered / s.drives.eligible < 0.2 ? 'bad' : 'ok'}"><div class="n">${s.drives.registered}/${s.drives.eligible}</div><div class="l">Drives registered</div></div>` : ''}
     </div>
     <h2>Contacts</h2>
     <div class="card kv">
@@ -777,9 +780,15 @@ function openStudent(reg) {
       <div>Mentoring</div><div>${esc(s.mentoringType || '—')} · ${esc(s.meetingStatus || '')}</div>
       <div>Status</div><div>${esc(s.status || '—')} · batch ${esc(s.batch || '—')}</div>
     </div>
-    ${c && c.courses.length ? `<h2>Course-wise attendance (term ${esc(c.term)})</h2><div class="card bars">${c.courses.map(k => `<div class="barrow"><b>${esc(k.code)}</b><div class="t"><i class="${k.pct < LOW_ATT ? 'low' : ''}" style="width:${k.pct || 0}%"></i></div><span>${k.pct}% · ${k.attended}/${k.delivered}</span></div>`).join('')}</div>` : ''}
-    ${s.result && s.result.courses.length ? `<h2>Marks ${s.result.term ? '(' + esc(s.result.term) + ')' : ''}</h2><div class="tablewrap"><table><tr><th>Course</th><th>Total</th><th>ETT</th></tr>${s.result.courses.map(r => `<tr><td>${esc(r.code)} · ${esc(r.name)}</td><td>${esc(r.total)}</td><td>${esc(r.ett)}</td></tr>`).join('')}</table></div>` : ''}
+    ${c && c.courses.length ? `<h2>Course-wise attendance (term ${esc(c.term)})</h2><div class="card bars">${c.courses.map(k => `<div class="barrow"><b>${esc(k.code)}</b><div class="t"><i class="${k.pct < LOW_ATT ? 'low' : ''}" style="width:${k.pct || 0}%"></i></div><span>${k.pct}% · ${k.attended}/${k.delivered}</span></div>`).join('')}${c.pep ? `<div style="font-size:12px;color:var(--mute);margin:6px 0 2px">PEP (placement training) — ${c.pep.pct}%</div>${c.pep.courses.map(k => `<div class="barrow"><b>${esc(k.code)}</b><div class="t"><i class="${k.pct < LOW_ATT ? 'low' : ''}" style="width:${k.pct || 0}%"></i></div><span>${k.pct}% · ${k.attended}/${k.delivered}</span></div>`).join('')}` : ''}</div>` : ''}
+    ${s.result && s.result.courses.length ? (s.result.courses.every(r => /^0(\.0+)?\s*\//.test(r.total)) ? `<h2>Marks ${s.result.term ? '(' + esc(s.result.term) + ')' : ''}</h2><div class="card" style="color:var(--mute)">Is term (${esc(s.result.courses.map(r => r.code).join(', '))}) ke marks abhi UMS mein upload nahi hue — sab 0 dikh rahe hain.</div>` : `<h2>Marks ${s.result.term ? '(' + esc(s.result.term) + ')' : ''}</h2><div class="tablewrap"><table><tr><th>Course</th><th>Total</th><th>ETT</th></tr>${s.result.courses.map(r => `<tr><td>${esc(r.code)} · ${esc(r.name)}</td><td>${esc(r.total)}</td><td>${esc(r.ett)}</td></tr>`).join('')}</table></div>`) : ''}
     ${s.sheetStatus ? `<h2>Placement Master sheet</h2><div class="card">${placementCell(s)} <span style="color:var(--mute)">· status in sheet: ${esc(s.sheetStatus)}</span></div>` : ''}
+    ${s.drives ? `<h2>Placement drives (${esc(s.drives.range || '')})</h2><div class="card">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><span class="tag mute">Eligible ${s.drives.eligible}</span><span class="tag ${s.drives.registered ? 'ok' : 'bad'}">Registered ${s.drives.registered}</span><span class="tag ${s.drives.eligible && s.drives.registered / s.drives.eligible < 0.2 ? 'bad' : 'mute'}">${s.drives.eligible ? Math.round(s.drives.registered * 100 / s.drives.eligible) : 0}% registration</span></div>
+      ${s.drives.note ? `<div class="note" style="margin-bottom:8px">${esc(s.drives.note)}</div>` : ''}
+      ${s.drives.open && s.drives.open.length ? `<div style="font-weight:600;margin:6px 0 4px">Abhi khule drives</div>${s.drives.open.map(o => `<div style="padding:3px 0"><span class="tag ${o.registered ? 'ok' : 'bad'}">${o.registered ? 'Registered' : 'Not registered'}</span> <b>${esc(o.name || o.id)}</b> <span style="color:var(--mute);font-size:12.5px">${esc([o.role, o.pkg, o.deadline ? 'deadline ' + o.deadline : ''].filter(Boolean).join(' · '))}</span></div>`).join('')}` : ''}
+      ${s.drives.list && s.drives.list.length ? `<details class="more" style="margin-top:8px"><summary>Registered drives (${s.drives.list.length})</summary>${s.drives.list.map(d => `<div class="meta">${esc(d.date)} · <b>${esc(d.name || '')}</b> ${esc(d.id)}</div>`).join('')}</details>` : ''}
+      <div style="font-size:12px;color:var(--mute);margin-top:8px">Source: Placement Drive Registration Promotion Sheet (school T&amp;P), updated ${fmtDate(s.drives.at)}</div></div>` : ''}
     ${s.placement && s.placement.offers.length ? `<h2>Placement (ERP)</h2><div class="card">${s.placement.offers.map(o => `<div><span class="tag ${/PLACED|SELECTED/i.test(o.status) ? 'ok' : 'mute'}">${esc(o.status)}</span> <b>${esc(o.company)}</b> <span style="color:var(--mute)">${esc(o.date)}</span></div>`).join('')}</div>` : ''}
     <h2>My notes (private, this browser)</h2>
     <textarea id="noteBox" placeholder="Meeting notes, counselling remarks…">${esc(db.notes[reg] || '')}</textarea>
